@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=down":  { "model": "lwt:block/control_block_multi", "x": 180 },
+    "facing=up":    { "model": "lwt:block/control_block_multi" },
+    "facing=north": { "model": "lwt:block/control_block_multi", "x": 90 },
+    "facing=south": { "model": "lwt:block/control_block_multi", "x": 90, "y": 180 },
+    "facing=west":  { "model": "lwt:block/control_block_multi", "x": 90, "y": 270 },
+    "facing=east":  { "model": "lwt:block/control_block_multi", "x": 90, "y": 90 }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=down":  { "model": "lwt:block/shaft_solid_medium", "x": 180 },
+    "facing=up":    { "model": "lwt:block/shaft_solid_medium" },
+    "facing=north": { "model": "lwt:block/shaft_solid_medium", "x": 90 },
+    "facing=south": { "model": "lwt:block/shaft_solid_medium", "x": 90, "y": 180 },
+    "facing=west":  { "model": "lwt:block/shaft_solid_medium", "x": 90, "y": 270 },
+    "facing=east":  { "model": "lwt:block/shaft_solid_medium", "x": 90, "y": 90 }
+  }
+}

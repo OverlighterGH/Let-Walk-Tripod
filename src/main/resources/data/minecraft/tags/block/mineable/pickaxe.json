@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "lwt:leg_base",
+    "lwt:shaft_solid_small",
+    "lwt:shaft_solid_medium",
+    "lwt:shaft_solid_large",
+    "lwt:shaft_fluid_small",
+    "lwt:shaft_fluid_medium",
+    "lwt:shaft_fluid_large",
+    "lwt:tip_fluid_passive",
+    "lwt:tip_fluid_controllable",
+    "lwt:tip_shaft_passive",
+    "lwt:tip_shaft_controllable",
+    "lwt:tip_multi_passive",
+    "lwt:tip_multi_controllable",
+    "lwt:control_block_single",
+    "lwt:control_block_multi",
+    "lwt:control_screen",
+    "lwt:control_casing"
+  ]
+}

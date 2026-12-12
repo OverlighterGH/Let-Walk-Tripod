@@ -1,0 +1,135 @@
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.74'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    mavenLocal()
+    flatDir {
+        dirs 'libs'
+    }
+    maven {
+        name = 'Create / Registrate / Flywheel'
+        url = 'https://maven.createmod.net'
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+
+dependencies {
+    // Автоматично підключає всі .jar файли модів з папки libs/
+    // (Create Aeronautics, Create, Sable, Sable: Physics Compat, Sodium, Vista)
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+
+    // Create Aeronautics (aeronautics) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "local.libs:aeronautics-1.21.1:1.3.0"
+
+    // Create (create) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "com.simibubi.create:create-1.21.1:6.0.10:slim"
+
+    // Sable (sable) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "local.libs:sable-1.21.1:2.0.6"
+
+    // Sable: Physics Compat (sablephysicscompat) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "local.libs:sable-physics-compat-1.21.1:1.2.0"
+
+    // Sodium (sodium) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
+
+    // Vista (vista) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "maven.modrinth:vista:1.21.1-5.6.9-neoforge"
+
+    // Moonlight Lib (moonlight) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "maven.modrinth:moonlight:1.21.1-3.7.2-neoforge"
+
+    // G.L.A.S.S Remastered (glass) — Mandatory
+    // Покладіть .jar у папку libs/ або вкажіть точний Maven артефакт:
+    // implementation "maven.modrinth:glass-remastered:1.0.0-experimental.sable-neo"
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+        minecraft_version      : minecraft_version,
+        minecraft_version_range: minecraft_version_range,
+        neo_version            : neo_version,
+        neo_version_range      : neo_version_range,
+        loader_version_range   : loader_version_range,
+        mod_id                 : mod_id,
+        mod_name               : mod_name,
+        mod_license            : mod_license,
+        mod_version            : mod_version,
+        mod_authors            : mod_authors
+    ]
+    inputs.properties replaceProperties
+    filteringCharset = 'UTF-8'
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Mixin-конфіг підключається через [[mixins]] у neoforge.mods.toml,
+// тому атрибут MixinConfigs у маніфесті НЕ потрібен (він дублював би реєстрацію).
