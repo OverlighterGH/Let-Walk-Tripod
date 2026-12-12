@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -49,7 +50,12 @@ public final class ModNetwork {
     private ModNetwork() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(LwtMod.MOD_ID).versioned("1");
+        PayloadRegistrar registrar = event.registrar(LwtMod.MOD_ID).versioned("2");
+        registrar.playToClient(
+            BuilderModePayload.TYPE,
+            BuilderModePayload.STREAM_CODEC,
+            (payload, context) -> BuilderModePayload.clientActive = payload.active()
+        );
         registrar.playToServer(
             LegControlPayload.TYPE,
             LegControlPayload.STREAM_CODEC,
@@ -111,6 +117,27 @@ public final class ModNetwork {
                 return;
             }
 
+            // Велика клешня: ламати / ставити / вибирати
+            if (action >= LegControlPayload.BREAK) {
+                if (tip.getClawSize() != ClawSize.LARGE) return;
+                switch (action) {
+                    case LegControlPayload.BREAK     -> BuilderActions.breakBlock(tip, player);
+                    case LegControlPayload.PLACE     -> BuilderActions.placeBlock(tip, player);
+                    case LegControlPayload.ITEM_NEXT -> BuilderActions.scroll(tip, player, 1);
+                    case LegControlPayload.ITEM_PREV -> BuilderActions.scroll(tip, player, -1);
+                    default -> {}
+                }
+                return;
+            }
+
+            // Рідинна клешня: рух і захват витрачають оливу
+            int cost = action == LegControlPayload.GRAB ? 50
+                : (quiet && action != LegControlPayload.GRIP_UP && action != LegControlPayload.GRIP_DOWN) ? 2 : 0;
+            if (cost > 0 && !tip.useOil(cost)) {
+                player.displayClientMessage(Component.translatable("message.lwt.no_oil"), true);
+                return;
+            }
+
             switch (action) {
                 // ── Рух ноги ──
                 case LegControlPayload.EXTEND   -> tip.adjustExtension(tip.getClawSize().extendStep);
@@ -141,6 +168,17 @@ public final class ModNetwork {
                 default -> {}
             }
         });
+    }
+
+    /** Раз на пів секунди повідомляє клієнту, чи миша зараз керує великою клешнею. */
+    public static void syncBuilderMode(ServerPlayer player) {
+        if (player.tickCount % 10 != 0) return;
+        ControlBlockEntity panel = findPanel(player);
+        UUID legId = panel == null ? null : panel.getSelectedLegId();
+        LegPartBlockEntity tip = legId == null ? null : LwtRegistry.findTip(legId);
+        boolean on = tip != null && tip.isActive() && tip.isControllableTip()
+            && tip.getClawSize() == ClawSize.LARGE;
+        PacketDistributor.sendToPlayer(player, new BuilderModePayload(on));
     }
 
     private static void showGrip(ServerPlayer player, LegPartBlockEntity tip) {

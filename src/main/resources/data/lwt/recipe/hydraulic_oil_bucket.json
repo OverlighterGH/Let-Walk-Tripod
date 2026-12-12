@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " S ",
+  " K ",
+  " B "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:slime_ball"
+  },
+  "K": {
+   "item": "minecraft:dried_kelp"
+  },
+  "B": {
+   "item": "minecraft:bucket"
+  }
+ },
+ "result": {
+  "id": "lwt:hydraulic_oil_bucket",
+  "count": 1
+ }
+}

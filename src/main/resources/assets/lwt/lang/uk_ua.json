@@ -92,5 +92,22 @@
   "message.lwt.claw_grip": "Сила захвату: %s%%",
   "message.lwt.claw_grip_load": "Сила захвату: %s%% (для вантажу потрібно ≥ %s%%)",
   "key.lwt.grip_up": "Збільшити силу захвату",
-  "key.lwt.grip_down": "Зменшити силу захвату"
+  "key.lwt.grip_down": "Зменшити силу захвату",
+  "item.lwt.hydraulic_oil_bucket": "Відро гідравлічної оливи",
+  "item.lwt.chunk_anchor": "Якір чанків",
+  "block.lwt.hydraulic_oil": "Гідравлічна олива",
+  "fluid_type.lwt.hydraulic_oil": "Гідравлічна олива",
+  "message.lwt.no_oil": "Немає гідравлічної оливи — підведіть трубу",
+  "message.lwt.no_storage": "До ноги не підключене сховище",
+  "message.lwt.no_blocks": "У сховищі немає блоків",
+  "message.lwt.selected": "Вибрано: %s ×%s (%s/%s)",
+  "message.lwt.pick_block": "Виберіть блок колесом миші",
+  "message.lwt.cant_break": "Цей блок не зламати",
+  "message.lwt.cant_place": "Тут не поставити",
+  "message.lwt.storage_full": "Сховище заповнене",
+  "message.lwt.broken": "Зламано — у сховищі",
+  "message.lwt.placed": "Поставлено: %s",
+  "message.lwt.anchor_on": "Якір чанків встановлено",
+  "message.lwt.anchor_off": "Якір чанків знято",
+  "message.lwt.chunk_radius": "Прогрузка: сторона %s, усього чанків: %s"
 }

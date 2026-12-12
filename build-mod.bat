@@ -29,5 +29,5 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [OK] Compiled JAR is ready in: build\libs\lwt-0.7.3.jar
+echo [OK] Compiled JAR is ready in: build\libs\lwt-0.7.4.jar
 pause

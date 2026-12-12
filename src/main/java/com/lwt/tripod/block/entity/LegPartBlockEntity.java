@@ -24,6 +24,12 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
+import com.lwt.tripod.registry.LwtExtras;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -37,7 +43,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -104,6 +114,99 @@ public class LegPartBlockEntity extends BlockEntity {
     @Nullable private CompoundTag grabbedBlockData = null;
 
     private final Random rng = new Random();
+
+    // ─── Олива, якір чанків, вибраний блок ───────────────────────────────────
+    public static final int TANK_MB = 4000;
+    private final FluidTank oil = new FluidTank(TANK_MB, s -> s.getFluid() == LwtExtras.OIL.get()) {
+        @Override protected void onContentsChanged() { setChanged(); }
+    };
+    private boolean anchor = false;
+    private int chunkRadius = 0;
+    private int forcedRadius = -1;
+    private long forcedCenter = 0L;
+    private String selectedItem = "";
+
+    public FluidTank getOil() { return oil; }
+
+    public boolean needsOil() {
+        Block b = getBlockState().getBlock();
+        return b == ModBlocks.TIP_FLUID_PASSIVE.get() || b == ModBlocks.TIP_FLUID_CONTROLLABLE.get();
+    }
+
+    /** Рідинна клешня витрачає оливу; інші працюють без неї. */
+    public boolean useOil(int mb) {
+        if (!needsOil()) return true;
+        if (oil.getFluidAmount() < mb) return false;
+        oil.drain(mb, IFluidHandler.FluidAction.EXECUTE);
+        return true;
+    }
+
+    /** Наконечник ланцюга, до якого належить ця частина (для труб). */
+    @Nullable
+    public LegPartBlockEntity findChainTip() {
+        LegPartBlockEntity cursor = this;
+        for (int i = 0; cursor != null && i < 48; i++) {
+            if (cursor.partType == PartType.TIP) return cursor;
+            if (cursor.nextPart == null || level == null) return null;
+            cursor = getLegBe(level, cursor.nextPart);
+        }
+        return null;
+    }
+
+    /** Усі сховища, що торкаються будь-якої частини ноги. */
+    public List<IItemHandler> findStorages() {
+        List<IItemHandler> out = new ArrayList<>();
+        LegPartBlockEntity cursor = findBase();
+        for (int i = 0; cursor != null && i < 48; i++) {
+            for (Direction d : Direction.values()) {
+                BlockPos p = cursor.worldPosition.relative(d);
+                if (level.getBlockEntity(p) instanceof LegPartBlockEntity) continue;
+                IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, p, d.getOpposite());
+                if (h != null && !out.contains(h)) out.add(h);
+            }
+            cursor = cursor.nextPart == null ? null : getLegBe(level, cursor.nextPart);
+        }
+        return out;
+    }
+
+    public String getSelectedItem()            { return selectedItem; }
+    public void setSelectedItem(String id)     { selectedItem = id; setChanged(); }
+
+    public boolean hasAnchor()                 { return anchor; }
+    public void installAnchor()                { anchor = true; setChanged(); updateChunks(); }
+    public void removeAnchor()                 { anchor = false; updateChunks(); setChanged(); }
+    public void setChunkRadius(int r) {
+        int value = Math.max(0, Math.min(3, r));
+        if (value != chunkRadius) { chunkRadius = value; setChanged(); updateChunks(); }
+    }
+
+    /** Тримає прогруженими чанки навколо клешні. */
+    public void updateChunks() {
+        if (!(level instanceof ServerLevel sl)) return;
+        int radius = anchor ? chunkRadius : -1;
+        long center = radius < 0 ? 0L : new ChunkPos(BlockPos.containing(getTipWorldPos())).toLong();
+        if (radius == forcedRadius && center == forcedCenter) return;
+        Set<Long> before = square(forcedCenter, forcedRadius);
+        Set<Long> after = square(center, radius);
+        for (long c : after) if (!before.contains(c)) force(sl, c, true);
+        for (long c : before) if (!after.contains(c)) force(sl, c, false);
+        forcedRadius = radius;
+        forcedCenter = center;
+        setChanged();
+    }
+
+    private void force(ServerLevel sl, long chunk, boolean add) {
+        ChunkPos c = new ChunkPos(chunk);
+        LwtExtras.CHUNKS.forceChunk(sl, worldPosition, c.x, c.z, add, true);
+    }
+
+    private static Set<Long> square(long center, int radius) {
+        Set<Long> out = new HashSet<>();
+        ChunkPos c = new ChunkPos(center);
+        for (int x = -radius; x <= radius; x++)
+            for (int z = -radius; z <= radius; z++) out.add(ChunkPos.asLong(c.x + x, c.z + z));
+        return out;
+    }
 
     public LegPartBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.LEG_PART.get(), pos, state);
@@ -482,6 +585,11 @@ public class LegPartBlockEntity extends BlockEntity {
     public void dropHeld(Level lvl, BlockPos pos) {
         if (lvl.isClientSide) return;
         releaseCling();
+        if (anchor) {
+            removeAnchor();
+            Containers.dropItemStack(lvl, pos.getX(), pos.getY(), pos.getZ(),
+                new ItemStack(LwtExtras.CHUNK_ANCHOR.get()));
+        }
         if (!grabbedItem.isEmpty()) {
             Containers.dropItemStack(lvl, pos.getX(), pos.getY(), pos.getZ(), grabbedItem);
             grabbedItem = ItemStack.EMPTY;
@@ -617,7 +725,7 @@ public class LegPartBlockEntity extends BlockEntity {
         }
 
         updateChainAndPower();
-        if (changed) { setChanged(); syncToClient(); }
+        if (changed) { setChanged(); syncToClient(); level.invalidateCapabilities(worldPosition); }
     }
 
     private void propagateLegId(BlockPos pos, UUID id, BlockPos from) {
@@ -746,6 +854,7 @@ public class LegPartBlockEntity extends BlockEntity {
             return;
         }
         if (be.partType != PartType.TIP) return;
+        if (be.anchor && level.getGameTime() % 20 == 0) be.updateChunks();
 
         // Оновлення шланга
         if (be.active && be.isControllableTip()) {
@@ -778,7 +887,8 @@ public class LegPartBlockEntity extends BlockEntity {
         // DRILL-режим: клешня закрита → руйнує блок поруч щосекунди
         if (be.active && be.clawState.getMode() == ClawState.Mode.DRILL
                 && be.clawState.isFullyClosed()
-                && level.getGameTime() % 20 == 0) {
+                && level.getGameTime() % 20 == 0
+                && be.useOil(10)) {
 
             BlockPos drillPos = be.findBlockAtClaw();
             BlockState drillState = level.getBlockState(drillPos);
@@ -824,6 +934,13 @@ public class LegPartBlockEntity extends BlockEntity {
             tag.put("GrabbedState", NbtUtils.writeBlockState(grabbedState));
             if (grabbedBlockData != null) tag.put("GrabbedBlockData", grabbedBlockData);
         }
+
+        tag.put("Oil", oil.writeToNBT(registries, new CompoundTag()));
+        tag.putBoolean("Anchor", anchor);
+        tag.putInt("ChunkRadius", chunkRadius);
+        tag.putInt("ForcedRadius", forcedRadius);
+        tag.putLong("ForcedCenter", forcedCenter);
+        tag.putString("SelectedItem", selectedItem);
 
         if (hose.isInitialised()) {
             ListTag list = new ListTag();
@@ -877,6 +994,13 @@ public class LegPartBlockEntity extends BlockEntity {
             grabbedState = null;
             grabbedBlockData = null;
         }
+
+        oil.readFromNBT(registries, tag.getCompound("Oil"));
+        anchor = tag.getBoolean("Anchor");
+        chunkRadius = tag.getInt("ChunkRadius");
+        forcedRadius = tag.contains("ForcedRadius") ? tag.getInt("ForcedRadius") : -1;
+        forcedCenter = tag.getLong("ForcedCenter");
+        selectedItem = tag.getString("SelectedItem");
 
         if (tag.contains("Hose", Tag.TAG_LIST)) {
             ListTag list = tag.getList("Hose", Tag.TAG_DOUBLE);

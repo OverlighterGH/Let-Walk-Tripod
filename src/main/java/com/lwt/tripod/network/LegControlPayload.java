@@ -62,6 +62,11 @@ public record LegControlPayload(int action) implements CustomPacketPayload {
     public static final int CLAW_STATUS      = 14;
     public static final int GRIP_UP          = 15;
     public static final int GRIP_DOWN        = 16;
+    // Велика клешня (миша)
+    public static final int BREAK           = 17;
+    public static final int PLACE           = 18;
+    public static final int ITEM_NEXT       = 19;
+    public static final int ITEM_PREV       = 20;
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

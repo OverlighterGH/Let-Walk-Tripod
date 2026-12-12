@@ -1,0 +1,6 @@
+-proc:none
+-d
+/tmp/o2
+-Xmaxerrs
+5000
+@/tmp/s

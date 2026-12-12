@@ -92,5 +92,22 @@
   "message.lwt.claw_grip": "Grip strength: %s%%",
   "message.lwt.claw_grip_load": "Grip strength: %s%% (load needs >= %s%%)",
   "key.lwt.grip_up": "Increase Grip Strength",
-  "key.lwt.grip_down": "Decrease Grip Strength"
+  "key.lwt.grip_down": "Decrease Grip Strength",
+  "item.lwt.hydraulic_oil_bucket": "Hydraulic Oil Bucket",
+  "item.lwt.chunk_anchor": "Chunk Anchor",
+  "block.lwt.hydraulic_oil": "Hydraulic Oil",
+  "fluid_type.lwt.hydraulic_oil": "Hydraulic Oil",
+  "message.lwt.no_oil": "No hydraulic oil — connect a pipe",
+  "message.lwt.no_storage": "No storage touches the leg",
+  "message.lwt.no_blocks": "No blocks in storage",
+  "message.lwt.selected": "Selected: %s ×%s (%s/%s)",
+  "message.lwt.pick_block": "Pick a block with the mouse wheel",
+  "message.lwt.cant_break": "Cannot break this block",
+  "message.lwt.cant_place": "Cannot place here",
+  "message.lwt.storage_full": "Storage is full",
+  "message.lwt.broken": "Broken and stored",
+  "message.lwt.placed": "Placed: %s",
+  "message.lwt.anchor_on": "Chunk anchor installed",
+  "message.lwt.anchor_off": "Chunk anchor removed",
+  "message.lwt.chunk_radius": "Chunk loading: side %s, total chunks: %s"
 }

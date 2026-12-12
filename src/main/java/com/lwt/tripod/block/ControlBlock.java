@@ -2,6 +2,7 @@ package com.lwt.tripod.block;
 
 import com.lwt.tripod.block.entity.ControlBlockEntity;
 import com.lwt.tripod.compat.VistaCassetteHelper;
+import com.lwt.tripod.registry.LwtExtras;
 import com.lwt.tripod.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -115,6 +116,13 @@ public class ControlBlock extends DirectionalBlock implements EntityBlock {
             } else {
                 player.displayClientMessage(Component.translatable("message.lwt.cassette_slots_full"), true);
             }
+            return ItemInteractionResult.CONSUME;
+        }
+
+        // Якір чанків у руці — налаштування радіуса прогрузки на пульті
+        if (stack.is(LwtExtras.CHUNK_ANCHOR.get())) {
+            int side = control.cycleChunkRadius() * 2 + 1;
+            player.displayClientMessage(Component.translatable("message.lwt.chunk_radius", side, side * side), true);
             return ItemInteractionResult.CONSUME;
         }
 

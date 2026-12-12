@@ -46,6 +46,23 @@ public class ControlBlockEntity extends BlockEntity {
     private boolean remoteActive = false;
     @Nullable private UUID controllerId = null;
     private int selectedSlot = 0;
+    private int chunkRadius = 0;
+
+    /** 0..3 → 1×1, 3×3, 5×5, 7×7 чанків. */
+    public int cycleChunkRadius() {
+        chunkRadius = (chunkRadius + 1) % 4;
+        setChanged();
+        applyChunkRadius();
+        return chunkRadius;
+    }
+
+    private void applyChunkRadius() {
+        for (ItemStack s : cassetteSlots) {
+            UUID leg = VistaCassetteHelper.getBoundLeg(s);
+            LegPartBlockEntity tip = leg == null ? null : LwtRegistry.findTip(leg);
+            if (tip != null) tip.setChunkRadius(chunkRadius);
+        }
+    }
 
     public ControlBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CONTROL.get(), pos, state);
@@ -266,6 +283,7 @@ public class ControlBlockEntity extends BlockEntity {
         tag.putBoolean("MultiCamera", multiCamera);
         tag.putBoolean("RemoteActive", remoteActive);
         tag.putInt("Selected", selectedSlot);
+        tag.putInt("ChunkRadius", chunkRadius);
         if (controllerId != null) tag.putUUID("Controller", controllerId);
         if (structureFacing != null) tag.putString("Facing", structureFacing.getName());
         if (screenPos != null) tag.putLong("ScreenPos", screenPos.asLong());
@@ -281,6 +299,7 @@ public class ControlBlockEntity extends BlockEntity {
         multiCamera = tag.getBoolean("MultiCamera");
         remoteActive = tag.getBoolean("RemoteActive");
         selectedSlot = tag.getInt("Selected");
+        chunkRadius = tag.getInt("ChunkRadius");
         controllerId = tag.hasUUID("Controller") ? tag.getUUID("Controller") : null;
         structureFacing = tag.contains("Facing") ? Direction.byName(tag.getString("Facing")) : null;
         screenPos = tag.contains("ScreenPos") ? BlockPos.of(tag.getLong("ScreenPos")) : null;
@@ -323,6 +342,9 @@ public class ControlBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ControlBlockEntity be) {
         // раз на секунду перевіряємо структуру (в т.ч. коли її щойно добудували діагональним блоком)
-        if (level.getGameTime() % 20 == 0) be.tryAssemble();
+        if (level.getGameTime() % 20 == 0) {
+            be.tryAssemble();
+            be.applyChunkRadius();
+        }
     }
 }

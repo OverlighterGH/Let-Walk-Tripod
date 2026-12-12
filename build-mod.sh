@@ -18,4 +18,4 @@ else
   exit 1
 fi
 
-echo "[OK] Compiled JAR is ready in: build/libs/lwt-0.7.3.jar"
+echo "[OK] Compiled JAR is ready in: build/libs/lwt-0.7.4.jar"

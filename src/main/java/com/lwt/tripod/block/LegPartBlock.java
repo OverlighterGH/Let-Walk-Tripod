@@ -2,6 +2,7 @@ package com.lwt.tripod.block;
 
 import com.lwt.tripod.block.entity.LegPartBlockEntity;
 import com.lwt.tripod.compat.VistaCassetteHelper;
+import com.lwt.tripod.registry.LwtExtras;
 import com.lwt.tripod.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -130,6 +131,23 @@ public class LegPartBlock extends DirectionalBlock implements EntityBlock {
         }
 
         leg.tryConnect();
+
+        // Якір чанків: ПКМ по наконечнику — поставити, Shift+ПКМ порожньою рукою — зняти
+        if (leg.getPartType() == LegPartBlockEntity.PartType.TIP) {
+            if (stack.is(LwtExtras.CHUNK_ANCHOR.get()) && !leg.hasAnchor()) {
+                leg.installAnchor();
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                player.displayClientMessage(Component.translatable("message.lwt.anchor_on"), true);
+                return ItemInteractionResult.CONSUME;
+            }
+            if (stack.isEmpty() && player.isShiftKeyDown() && leg.hasAnchor()) {
+                leg.removeAnchor();
+                if (!player.getAbilities().instabuild)
+                    player.getInventory().placeItemBackInInventory(new ItemStack(LwtExtras.CHUNK_ANCHOR.get()));
+                player.displayClientMessage(Component.translatable("message.lwt.anchor_off"), true);
+                return ItemInteractionResult.CONSUME;
+            }
+        }
 
         // Прив'язка касети до ноги (як прив'язка до камери Vista)
         if (leg.isControllableTip() && VistaCassetteHelper.isHollowCassette(stack)) {

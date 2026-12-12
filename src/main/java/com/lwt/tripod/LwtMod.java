@@ -16,6 +16,12 @@ import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import com.lwt.tripod.registry.LwtRegistry;
+import com.lwt.tripod.registry.LwtExtras;
+import com.lwt.tripod.block.entity.LegPartBlockEntity;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -58,6 +64,9 @@ public class LwtMod {
                 output.accept(TRIPOD_CORE_ITEM.get());
                 output.accept(TRIPOD_LEG_ACTUATOR.get());
 
+                output.accept(LwtExtras.OIL_BUCKET.get());
+                output.accept(LwtExtras.CHUNK_ANCHOR.get());
+
                 output.accept(ModBlocks.LEG_BASE.get());
 
                 output.accept(ModBlocks.SHAFT_SOLID_SMALL.get());
@@ -89,16 +98,31 @@ public class LwtMod {
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlocks.BLOCK_ITEMS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        LwtExtras.register(modEventBus);
+
+        modEventBus.addListener(this::registerCapabilities);
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) ModNetwork.syncBuilderMode(p);
+        });
 
         modEventBus.addListener(this::onCommonSetup);
         modEventBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> LwtRegistry.clear());
     }
 
+    /** Труби можна підводити до будь-якої частини ноги — олива йде в наконечник. */
+    private void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.LEG_PART.get(),
+            (be, side) -> {
+                LegPartBlockEntity tip = be.findChainTip();
+                return tip != null && tip.needsOil() ? tip.getOil() : null;
+            });
+    }
+
     private void onCommonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModCompatBridge.verifyRequiredEcosystem();
-            LOGGER.info("[{}] Let Walk Tripod! v0.7.3", SHORT_NAME);
+            LOGGER.info("[{}] Let Walk Tripod! v0.7.4", SHORT_NAME);
         });
     }
 }
