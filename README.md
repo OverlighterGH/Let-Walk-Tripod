@@ -1,3 +1,4 @@
+https://modrinth.com/project/let-walk-tripod
 # Let Walk Tripod! (LWT!) v0.7.3
 
 Доповнення до **Create Aeronautics** для **Minecraft 1.21.1 NeoForge**.
